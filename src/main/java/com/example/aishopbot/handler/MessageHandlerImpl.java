@@ -6,6 +6,7 @@ import com.example.aishopbot.domain.AiChatResponse;
 import com.example.aishopbot.domain.Shop;
 import com.example.aishopbot.repository.ProductRepository;
 import com.example.aishopbot.repository.ShopRepository;
+import com.example.aishopbot.service.AiQuestionService;
 import com.example.aishopbot.state.UserStateManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -35,6 +36,8 @@ public class MessageHandlerImpl implements MessageHandler {
 
     private final OrderRepository orderRepository;
 
+    private final AiQuestionService aiQuestionService;
+
     @org.springframework.beans.factory.annotation.Value("${app.multi-shop-enabled:false}")
     private boolean multiShopEnabled;
 
@@ -46,13 +49,15 @@ public class MessageHandlerImpl implements MessageHandler {
                               ProductRepository productRepository,
                               ShopRepository shopRepository,
                               OrderRepository orderRepository,
-                              AiServiceClient aiServiceClient) {
+                              AiServiceClient aiServiceClient,
+                              AiQuestionService aiQuestionService ) {
         this.bot = bot;
         this.stateManager = stateManager;
         this.productRepository = productRepository;
         this.shopRepository = shopRepository;
         this.orderRepository = orderRepository;
         this.aiServiceClient = aiServiceClient;
+        this.aiQuestionService = aiQuestionService;
     }
 
     /* Обработка текстовых сообщений*/
@@ -71,7 +76,13 @@ public class MessageHandlerImpl implements MessageHandler {
         boolean isCommand = text.startsWith("/");
 
         if (UserStateManager.STATE_ASK_AI.equals(state) && !isCommand) {
-            handleAiQuestion(chatId, text);
+
+            bot.sendMessage(chatId, "🤔 Думаю над ответом...");
+
+            /*handleAiQuestion(chatId, text);*/
+
+            aiQuestionService.askAsync(chatId, text, stateManager.getSelectedShop(chatId));
+
             return;
         }
 

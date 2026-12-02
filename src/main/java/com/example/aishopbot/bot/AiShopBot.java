@@ -65,6 +65,7 @@ public class AiShopBot extends TelegramLongPollingBot {
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
         message.setText(text);
+        message.setParseMode("Markdown");
         try {
             execute(message);
         } catch (TelegramApiException e) {

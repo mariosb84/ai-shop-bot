@@ -77,7 +77,7 @@ public class MessageHandlerImpl implements MessageHandler {
 
         if (UserStateManager.STATE_ASK_AI.equals(state) && !isCommand) {
 
-            bot.sendMessage(chatId, "🤔 Думаю над ответом...");
+            bot.sendMessage(chatId, "🤔 *Думаю над ответом...*");
 
             /*handleAiQuestion(chatId, text);*/
 
@@ -114,8 +114,8 @@ public class MessageHandlerImpl implements MessageHandler {
                     Long shopId = stateManager.getSelectedShop(chatId);
                     Shop shop = shopRepository.findById(shopId).orElse(null);
                     if (shop != null) {
-                        bot.sendMessage(chatId, "👋 С возвращением в *" + shop.getName() + "*\n\n" +
-                                "Напишите /catalog или /ai");
+                        bot.sendMessage(chatId, "*👋 Добро пожаловать в " + shop.getName() + "*\n\n" +
+                                "*Выберите пункт меню  ↙️ *");
                     } else {
                         showShopSelection(chatId);
                     }
@@ -125,13 +125,12 @@ public class MessageHandlerImpl implements MessageHandler {
                 if (multiShopEnabled) {
                     showShopSelection(chatId);
                 } else {
-                    bot.sendMessage(chatId, "ℹ️ Выбор магазина отключён");
+                    bot.sendMessage(chatId, "*ℹ️ Выбор магазина отключён*");
                 }
             }
             case "/catalog" -> showCatalog(chatId);
             case "/ai" -> startAiDialog(chatId);
-            case "/help" -> bot.sendMessage(chatId,
-                    "📞 Если нужна помощь — напишите: support@example.com");
+            case "/help" -> bot.sendMessage(chatId, "*📞 Если нужна помощь — позвоните по номеру : *" + getOperatorPhone(chatId));
 
             case "/admin" -> showAdminMenu(chatId);
 
@@ -139,9 +138,17 @@ public class MessageHandlerImpl implements MessageHandler {
                 if (UserStateManager.STATE_ASK_AI.equals(state)) {
                     stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
                 }
-                bot.sendMessage(chatId, "Выберите команду из меню 👇");
+                bot.sendMessage(chatId, "*Выберите команду из меню 👇*");
             }
         }
+    }
+
+    private String getOperatorPhone(Long chatId) {
+        Long shopId = stateManager.getSelectedShop(chatId);
+        Shop shop = shopId != null ? shopRepository.findById(shopId).orElse(null) : null;
+        return (shop != null && shop.getOperatorPhone() != null)
+                ? shop.getOperatorPhone()
+                : "*не указан*";
     }
 
     /* Обработка нажатий на inline-кнопки*/
@@ -184,7 +191,7 @@ public class MessageHandlerImpl implements MessageHandler {
             Long productId = Long.parseLong(data.substring("view_product_".length()));
             var product = productRepository.findById(productId).orElse(null);
             if (product == null) {
-                bot.sendMessage(chatId, "❌ Товар не найден");
+                bot.sendMessage(chatId, "*❌ Товар не найден*");
                 return;
             }
             sendProductCard(chatId, product);
@@ -194,14 +201,14 @@ public class MessageHandlerImpl implements MessageHandler {
        /* Продолжить диалог с AI*/
         if ("ai_continue".equals(data)) {
             stateManager.setState(chatId, UserStateManager.STATE_ASK_AI);
-            bot.sendMessage(chatId, "💬 Задайте следующий вопрос:");
+            bot.sendMessage(chatId, "*💬 Задайте следующий вопрос:*");
             return;
         }
 
        /* Завершить диалог*/
         if ("ai_finish".equals(data)) {
             stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
-            bot.sendMessage(chatId, "✅ Диалог завершён. Выберите команду из меню 👇");
+            bot.sendMessage(chatId, "*✅ Диалог завершён. Выберите команду из меню 👇*");
             return;
         }
 
@@ -213,13 +220,13 @@ public class MessageHandlerImpl implements MessageHandler {
         switch (data) {
             case "menu_catalog" -> showCatalog(chatId);
             case "menu_ai" -> startAiDialog(chatId);
-            case "menu_help" -> bot.sendMessage(chatId, "📞 Если нужна помощь — напишите: support@example.com");
+            case "menu_help" -> bot.sendMessage(chatId, "*📞 Если нужна помощь — позвоните по номеру : *" + getOperatorPhone(chatId));
             case "menu_change_shop" -> showShopSelection(chatId);
             case "ai_cancel" -> {
                 stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
-                bot.sendMessage(chatId, "❌ Отменено. Выберите команду из меню 👇");
+                bot.sendMessage(chatId, "*❌ Отменено. Выберите команду из меню 👇*");
             }
-            default -> bot.sendMessage(chatId, "Неизвестная команда");
+            default -> bot.sendMessage(chatId, "*Неизвестная команда*");
         }
     }
 
@@ -229,7 +236,7 @@ public class MessageHandlerImpl implements MessageHandler {
         if (!multiShopEnabled) {
             List<Shop> shops = shopRepository.findAllByActiveTrue();
             if (shops.isEmpty()) {
-                bot.sendMessage(chatId, "❌ Магазины не настроены");
+                bot.sendMessage(chatId, "*❌ Магазины не настроены*");
                 return;
             }
             if (shops.size() == 1) {
@@ -249,7 +256,7 @@ public class MessageHandlerImpl implements MessageHandler {
 
         List<Shop> shops = shopRepository.findAllByActiveTrue();
         if (shops.isEmpty()) {
-            bot.sendMessage(chatId, "❌ Магазины не настроены");
+            bot.sendMessage(chatId, "*❌ Магазины не настроены*");
             return;
         }
 
@@ -265,7 +272,7 @@ public class MessageHandlerImpl implements MessageHandler {
         keyboard.setKeyboard(rows);
 
         bot.sendMessageWithKeyboard(chatId,
-                "👋 Здравствуйте! Выберите магазин:",
+                "*👋 Здравствуйте! Выберите магазин:*",
                 keyboard);
     }
 
@@ -273,7 +280,7 @@ public class MessageHandlerImpl implements MessageHandler {
     private void selectShop(Long chatId, Long shopId) {
         Shop shop = shopRepository.findById(shopId).orElse(null);
         if (shop == null) {
-            bot.sendMessage(chatId, "❌ Магазин не найден");
+            bot.sendMessage(chatId, "*❌ Магазин не найден*");
             return;
         }
 
@@ -282,13 +289,13 @@ public class MessageHandlerImpl implements MessageHandler {
 
         /* Если мультимагазин включён — показываем подтверждение */
         if (multiShopEnabled) {
-            bot.sendMessage(chatId, "✅ Вы в магазине *" + shop.getName() + "*\n\n" +
+            bot.sendMessage(chatId, "*✅ Вы в магазине *" + shop.getName() + "*\n\n" +
                     (shop.getDescription() != null ? shop.getDescription() : ""));
         } else {
             /* В режиме одного магазина — просто приветствие */
-            bot.sendMessage(chatId, "👋 Здравствуйте! Добро пожаловать в *" + shop.getName() + "*\n\n" +
+            bot.sendMessage(chatId, "*👋 Здравствуйте! Добро пожаловать в " + shop.getName() + "*\n\n" +
                     (shop.getDescription() != null ? shop.getDescription() : "") +
-                    "\n\nНапишите /catalog или /ai");
+                    "*\n\nВыберите пункт меню  ↙️ *");
         }
 
         bot.setMenuButton(chatId);
@@ -320,7 +327,7 @@ public class MessageHandlerImpl implements MessageHandler {
         var products = productRepository.findAllByShopIdAndActiveTrue(shopId);
 
         if (products.isEmpty()) {
-            bot.sendMessage(chatId, "🛍 Каталог пока пуст.");
+            bot.sendMessage(chatId, "*🛍 Каталог пока пуст.*");
             return;
         }
 
@@ -329,13 +336,13 @@ public class MessageHandlerImpl implements MessageHandler {
         int toIndex = Math.min(fromIndex + CARDS_PER_PAGE, products.size());
 
         if (fromIndex >= products.size()) {
-            bot.sendMessage(chatId, "Больше товаров нет");
+            bot.sendMessage(chatId, "*Больше товаров нет*");
             return;
         }
 
         var pageProducts = products.subList(fromIndex, toIndex);
 
-        bot.sendMessage(chatId, String.format("🛍 *Каталог* (страница %d из %d)",
+        bot.sendMessage(chatId, String.format("🛍 *Каталог (страница %d из %d)*",
                 page + 1, totalPages));
 
         for (var p : pageProducts) {
@@ -365,7 +372,7 @@ public class MessageHandlerImpl implements MessageHandler {
             msg.setReplyMarkup(keyboard);
             try {
                 /* используем bot.sendMessageWithKeyboard*/
-                bot.sendMessageWithKeyboard(chatId, "Навигация по каталогу:", keyboard);
+                bot.sendMessageWithKeyboard(chatId, "*Навигация по каталогу:*", keyboard);
             } catch (Exception ignored) {}
         }
     }
@@ -421,8 +428,8 @@ public class MessageHandlerImpl implements MessageHandler {
         keyboard.setKeyboard(rows);
 
         bot.sendMessageWithKeyboard(chatId,
-                "💬 *Задайте вопрос AI-консультанту*\n\n" +
-                        "Например: «Посоветуй парфюм на вечер» или «Есть что-то свежее?»",
+                "*💬 Задайте вопрос AI-консультанту\n\n*" +
+                        "*Например: «Посоветуй парфюм на вечер» или «Есть что-то свежее?»*",
                 keyboard);
     }
 
@@ -434,7 +441,7 @@ public class MessageHandlerImpl implements MessageHandler {
             return;
         }
 
-        bot.sendMessage(chatId, "🤔 Думаю над ответом...");
+        bot.sendMessage(chatId, "*🤔 Думаю над ответом...*");
 
         AiChatResponse response = aiServiceClient.ask(question, null, shopId);
 
@@ -485,7 +492,7 @@ public class MessageHandlerImpl implements MessageHandler {
 
     private void showAdminMenu(Long chatId) {
         if (!isAdmin(chatId)) {
-            bot.sendMessage(chatId, "⛔ Нет доступа");
+            bot.sendMessage(chatId, "*⛔ Нет доступа*");
             return;
         }
         stateManager.setState(chatId, UserStateManager.STATE_ADMIN_MENU);
@@ -499,7 +506,7 @@ public class MessageHandlerImpl implements MessageHandler {
         rows.add(List.of(createButton("❌ Отмена", "admin_cancel")));
         keyboard.setKeyboard(rows);
 
-        bot.sendMessageWithKeyboard(chatId, "🛠 *Админ-панель*", keyboard);
+        bot.sendMessageWithKeyboard(chatId, "*🛠 Админ-панель*", keyboard);
     }
 
     private void handleAdminCallback(Long chatId, String data) {
@@ -507,7 +514,7 @@ public class MessageHandlerImpl implements MessageHandler {
         log.info("ADMIN CALLBACK data={}", data);
 
         if (!isAdmin(chatId)) {
-            bot.sendMessage(chatId, "⛔ Нет доступа");
+            bot.sendMessage(chatId, "*⛔ Нет доступа*");
             return;
         }
 
@@ -522,15 +529,15 @@ public class MessageHandlerImpl implements MessageHandler {
         switch (data) {
             case "admin_upload" -> {
                 stateManager.setState(chatId, UserStateManager.STATE_ADMIN_UPLOAD_CATALOG);
-                bot.sendMessage(chatId, "📤 Отправьте Excel-файл (.xlsx)");
+                bot.sendMessage(chatId, "*📤 Отправьте Excel-файл (.xlsx)*");
             }
             case "admin_phone" -> {
                 stateManager.setState(chatId, UserStateManager.STATE_ADMIN_SET_PHONE);
-                bot.sendMessage(chatId, "📞 Отправьте номер телефона оператора");
+                bot.sendMessage(chatId, "*📞 Отправьте номер телефона оператора*");
             }
             case "admin_cancel" -> {
                 stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
-                bot.sendMessage(chatId, "Выход из админ-панели");
+                bot.sendMessage(chatId, "*Выход из админ-панели*");
             }
             case "admin_orders_new" -> showOrders(chatId, false);
             case "admin_orders_archive" -> showOrders(chatId, true);
@@ -545,7 +552,7 @@ public class MessageHandlerImpl implements MessageHandler {
         shop.setOperatorPhone(phone.trim());
         shopRepository.save(shop);
         stateManager.setState(chatId, UserStateManager.STATE_ADMIN_MENU);
-        bot.sendMessage(chatId, "✅ Телефон сохранён: " + phone.trim());
+        bot.sendMessage(chatId, "*✅ Телефон сохранён: *" + phone.trim());
     }
 
     @Override
@@ -554,7 +561,7 @@ public class MessageHandlerImpl implements MessageHandler {
         String state = stateManager.getState(chatId);
 
         if (!UserStateManager.STATE_ADMIN_UPLOAD_CATALOG.equals(state) || !isAdmin(chatId)) {
-            bot.sendMessage(chatId, "⛔ Загрузка каталога доступна только админу в режиме загрузки");
+            bot.sendMessage(chatId, "*⛔ Загрузка каталога доступна только админу в режиме загрузки*");
             return;
         }
 
@@ -562,7 +569,7 @@ public class MessageHandlerImpl implements MessageHandler {
             var doc = message.getDocument();
             String filename = doc.getFileName() != null ? doc.getFileName() : "catalog.xlsx";
             if (!filename.toLowerCase().endsWith(".xlsx")) {
-                bot.sendMessage(chatId, "❌ Нужен файл .xlsx");
+                bot.sendMessage(chatId, "*❌ Нужен файл .xlsx*");
                 return;
             }
 
@@ -575,14 +582,14 @@ public class MessageHandlerImpl implements MessageHandler {
                 }
             } catch (Exception e) {
                 log.error("Ошибка скачивания файла: {}", e.getMessage(), e);
-                bot.sendMessage(chatId, "❌ Не удалось скачать файл");
+                bot.sendMessage(chatId, "*❌ Не удалось скачать файл*");
                 return;
             }
 
             Long shopId = stateManager.getSelectedShop(chatId);
             JsonNode resp = aiServiceClient.uploadCatalog(shopId, bytes, filename);
             if (resp == null) {
-                bot.sendMessage(chatId, "❌ Ошибка загрузки каталога");
+                bot.sendMessage(chatId, "*❌ Ошибка загрузки каталога*");
                 return;
             }
 
@@ -608,10 +615,10 @@ public class MessageHandlerImpl implements MessageHandler {
             aiServiceClient.indexProducts(saved);
 
             stateManager.setState(chatId, UserStateManager.STATE_ADMIN_MENU);
-            bot.sendMessage(chatId, "✅ Загружено " + saved.size() + " товаров");
+            bot.sendMessage(chatId, "*✅ Загружено *" + saved.size() + "* товаров*");
         } catch (Exception e) {
             log.error("Ошибка загрузки каталога: {}", e.getMessage(), e);
-            bot.sendMessage(chatId, "❌ Ошибка: " + e.getMessage());
+            bot.sendMessage(chatId, "*❌ Ошибка: *" + e.getMessage());
         }
     }
 
@@ -628,28 +635,28 @@ public class MessageHandlerImpl implements MessageHandler {
     private void startOrder(Long chatId, Long productId) {
         var product = productRepository.findById(productId).orElse(null);
         if (product == null) {
-            bot.sendMessage(chatId, "❌ Товар не найден");
+            bot.sendMessage(chatId, "*❌ Товар не найден*");
             return;
         }
         stateManager.setPendingProductId(chatId, productId);
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_NAME);
-        bot.sendMessage(chatId, "📝 Оформление заказа\n\nКак вас зовут?");
+        bot.sendMessage(chatId, "*📝 Оформление заказа\n\nКак вас зовут?*");
     }
 
     private void handleOrderName(Long chatId, String name) {
         if (name.trim().isEmpty()) {
-            bot.sendMessage(chatId, "Введите имя");
+            bot.sendMessage(chatId, "*Введите имя*");
             return;
         }
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_PHONE);
-        bot.sendMessage(chatId, "📞 Ваш номер телефона?");
+        bot.sendMessage(chatId, "*📞 Ваш номер телефона?*");
         /* имя сохраним во временное поле */
         stateManager.setPendingName(chatId, name.trim());
     }
 
     private void handleOrderPhone(Long chatId, String phone) {
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_COMMENT);
-        bot.sendMessage(chatId, "💬 Комментарий к заказу (или напишите «-», чтобы пропустить)");
+        bot.sendMessage(chatId, "*💬 Комментарий к заказу (или напишите «-», чтобы пропустить)*");
         stateManager.setPendingPhone(chatId, phone.trim());
     }
 
@@ -657,13 +664,13 @@ public class MessageHandlerImpl implements MessageHandler {
         Long productId = stateManager.getPendingProductId(chatId);
         Long shopId = stateManager.getSelectedShop(chatId);
         if (productId == null || shopId == null) {
-            bot.sendMessage(chatId, "❌ Ошибка: товар не найден. Начните заново.");
+            bot.sendMessage(chatId, "*❌ Ошибка: товар не найден. Начните заново.*");
             return;
         }
 
         var product = productRepository.findById(productId).orElse(null);
         if (product == null) {
-            bot.sendMessage(chatId, "❌ Товар не найден");
+            bot.sendMessage(chatId, "*❌ Товар не найден*");
             return;
         }
 
@@ -715,14 +722,14 @@ public class MessageHandlerImpl implements MessageHandler {
             }
 
         /* Подтверждение клиенту */
-        String confirm = "✅ Заказ #" + order.getId() + " оформлен!\n\n" +
-                "Товар: " + product.getName() + "\n" +
-                "Сумма: " + product.getPrice() + " ₽\n";
+        String confirm = "*✅ Заказ #" + order.getId() + " оформлен!*\n\n" +
+                "*Товар: " + product.getName() + "*\n" +
+                "*Сумма: " + product.getPrice() + " ₽*\n";
         if (shop != null && shop.getOperatorPhone() != null) {
-            confirm += "Оператор свяжется с вами с этого номера телефона : " + shop.getOperatorPhone()  + "\n" +
-                    "Либо можете сами позвонить, если вам удобно.";
+            confirm += "*Оператор свяжется с вами с этого номера телефона : " + shop.getOperatorPhone()  + "*\n" +
+                    "*Либо можете сами позвонить, если вам удобно.*";
         } else {
-            confirm += "Оператор свяжется с вами в ближайшее время.";
+            confirm += "*Оператор свяжется с вами в ближайшее время.*";
         }
         bot.sendMessage(chatId, confirm);
 
@@ -746,18 +753,18 @@ public class MessageHandlerImpl implements MessageHandler {
                 .toList();
 
         if (orders.isEmpty()) {
-            bot.sendMessage(chatId, archive ? "🗄 Архив пуст" : "📋 Текущих заказов нет");
+            bot.sendMessage(chatId, archive ? "*🗄 Архив пуст*" : "*📋 Текущих заказов нет*");
             return;
         }
 
         int limit = Math.min(orders.size(), 10);
-        bot.sendMessage(chatId, (archive ? "🗄 *Архив заказов*" : "📋 *Текущие заказы*")
-                + " (" + orders.size() + " всего)");
+        bot.sendMessage(chatId, (archive ? "*🗄 Архив заказов*" : "*📋 Текущие заказы*")
+                + "* (" + orders.size() + " всего)*");
 
         for (int i = 0; i < limit; i++) {
             Order o = orders.get(i);
             StringBuilder sb = new StringBuilder();
-            sb.append("*Заказ #").append(o.getId()).append("* [").append(statusRu(o.getStatus())).append("]\n");
+            sb.append("Заказ #").append(o.getId()).append(" [").append(statusRu(o.getStatus())).append("]\n");
             sb.append("Товар: ").append(o.getProductName()).append("\n");
             sb.append("Сумма: ").append(o.getProductPrice()).append(" ₽\n");
             sb.append("Клиент: ").append(o.getCustomerName()).append(", ").append(o.getCustomerPhone()).append("\n");
@@ -781,19 +788,19 @@ public class MessageHandlerImpl implements MessageHandler {
             }
         }
 
-        bot.sendMessageWithKeyboard(chatId, "Вернуться в админку:",
+        bot.sendMessageWithKeyboard(chatId, "*Вернуться в админку:*",
                 keyboardWith(List.of(createButton("⬅️ Назад", "admin_back"))));
     }
 
     private void updateOrderStatus(Long chatId, Long orderId, String status) {
         Order order = orderRepository.findById(orderId).orElse(null);
         if (order == null) {
-            bot.sendMessage(chatId, "❌ Заказ не найден");
+            bot.sendMessage(chatId, "*❌ Заказ не найден*");
             return;
         }
         order.setStatus(status);
         orderRepository.save(order);
-        bot.sendMessage(chatId, "✅ Заказ #" + orderId + " — " + statusRu(status));
+        bot.sendMessage(chatId, "*✅ Заказ #*" + orderId + "* — *" + statusRu(status));
     }
 
     private String statusRu(String status) {

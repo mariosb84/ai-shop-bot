@@ -125,4 +125,24 @@ public class AiServiceClient {
         }
     }
 
+    public void clearShop(Long shopId) {
+        try {
+            ObjectNode payload = objectMapper.createObjectNode();
+            payload.put("shop_id", shopId);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(aiServiceUrl + "/clear-shop"))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .timeout(Duration.ofSeconds(60))
+                    .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            log.info("Очистка Qdrant: {} — {}", response.statusCode(), response.body());
+        } catch (Exception e) {
+            log.error("Ошибка очистки Qdrant: {}", e.getMessage(), e);
+        }
+    }
+
 }

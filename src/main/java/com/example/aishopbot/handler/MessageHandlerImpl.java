@@ -201,7 +201,7 @@ public class MessageHandlerImpl implements MessageHandler {
        /* Продолжить диалог с AI*/
         if ("ai_continue".equals(data)) {
             stateManager.setState(chatId, UserStateManager.STATE_ASK_AI);
-            bot.sendMessage(chatId, "*💬 Задайте следующий вопрос:*");
+            bot.sendMessage(chatId, "💬 *Задайте новый вопрос*\n_(контекст не сохраняется)_");
             return;
         }
 
@@ -465,7 +465,7 @@ public class MessageHandlerImpl implements MessageHandler {
 
         /* Кнопки управления диалогом*/
         List<InlineKeyboardButton> controlRow = new ArrayList<>();
-        controlRow.add(createButton("💬 Продолжить", "ai_continue"));
+        controlRow.add(createButton("✏️ Новый вопрос", "ai_continue"));
         controlRow.add(createButton("❌ Завершить", "ai_finish"));
         rows.add(controlRow);
 
@@ -612,6 +612,8 @@ public class MessageHandlerImpl implements MessageHandler {
                 saved.add(prod);
             }
             saved = productRepository.saveAll(saved);
+
+            aiServiceClient.clearShop(shopId);
             aiServiceClient.indexProducts(saved);
 
             stateManager.setState(chatId, UserStateManager.STATE_ADMIN_MENU);

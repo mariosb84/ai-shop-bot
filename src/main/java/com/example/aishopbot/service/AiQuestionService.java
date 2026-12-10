@@ -48,7 +48,7 @@ public class AiQuestionService {
             }
 
             List<InlineKeyboardButton> controlRow = new ArrayList<>();
-            controlRow.add(createButton("💬 Продолжить", "ai_continue"));
+            controlRow.add(createButton("✏️ Новый вопрос", "ai_continue"));
             controlRow.add(createButton("❌ Завершить", "ai_finish"));
             rows.add(controlRow);
 

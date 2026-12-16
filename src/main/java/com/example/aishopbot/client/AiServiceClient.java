@@ -79,7 +79,7 @@ public class AiServiceClient {
                 node.put("name", p.getName());
                 node.put("category", p.getCategory());
                 node.put("description", p.getDescription());
-                node.put("price", p.getPrice().doubleValue());
+                node.put("price", p.getPrice());
             }
 
             HttpRequest request = HttpRequest.newBuilder()

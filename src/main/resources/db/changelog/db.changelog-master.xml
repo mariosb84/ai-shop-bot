@@ -82,4 +82,18 @@
         </createTable>
     </changeSet>
 
+    <changeSet id="5-products-price-varchar" author="sergey">
+        <dropColumn tableName="products" columnName="price"/>
+        <addColumn tableName="products">
+            <column name="price" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="6-orders-price-varchar" author="sergey">
+        <dropColumn tableName="orders" columnName="product_price"/>
+        <addColumn tableName="orders">
+            <column name="product_price" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

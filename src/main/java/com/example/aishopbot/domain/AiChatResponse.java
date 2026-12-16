@@ -19,7 +19,7 @@ public class AiChatResponse {
         private String name;
         private String category;
         private String description;
-        private Double price;
+        private String price;
 
         @JsonProperty("image_url")
         private String imageUrl;

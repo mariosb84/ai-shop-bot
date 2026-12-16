@@ -87,7 +87,7 @@ public class DataInitializer implements CommandLineRunner {
         Product p = new Product();
         p.setName(name);
         p.setDescription(description);
-        p.setPrice(new BigDecimal(price));
+        p.setPrice(price);
         p.setActive(true);
         p.setShopId(shopId);
         p.setImageUrl(imageUrl);

@@ -24,8 +24,8 @@ public class Order {
     @Column(name = "product_name")
     private String productName;
 
-    @Column(name = "product_price", precision = 10, scale = 2)
-    private BigDecimal productPrice;
+    @Column(name = "product_price", length = 100)
+    private String productPrice;
 
     @Column(name = "customer_name", length = 100)
     private String customerName;

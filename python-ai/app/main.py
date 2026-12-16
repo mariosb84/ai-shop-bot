@@ -27,7 +27,7 @@ class ProductShort(BaseModel):
     name: str
     category: str | None = ""
     description: str | None = ""
-    price: float
+    price: str
     image_url: str | None = ""
 
 
@@ -42,7 +42,7 @@ class ProductItem(BaseModel):
     name: str
     category: str | None = ""
     description: str | None = ""
-    price: float
+    price: str
     image_url: str | None = ""
 
 
@@ -101,7 +101,7 @@ async def load_catalog(shop_id: int = Form(...), file: UploadFile = File(...)):
                 "name": str(row["name"]).strip(),
                 "category": str(row["category"]).strip() if pd.notna(row["category"]) else "",
                 "description": str(row["description"]).strip() if pd.notna(row["description"]) else "",
-                "price": float(row["price"]),
+                "price": str(row["price"]).strip() if pd.notna(row["price"]) else "",
                 "image_url": str(row["image_url"]).strip() if pd.notna(row["image_url"]) else "",
             })
 
@@ -116,7 +116,7 @@ async def load_catalog(shop_id: int = Form(...), file: UploadFile = File(...)):
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     try:
-        relevant = search_products(request.message, shop_id=request.shop_id, limit=3)
+        relevant = search_products(request.message, shop_id=request.shop_id, limit=10)
 
         if relevant:
             catalog_lines = []
@@ -124,17 +124,18 @@ async def chat(request: ChatRequest):
                 line = f"- {p['name']}"
                 if p.get("category"):
                     line += f" [категория: {p['category']}]"
-                line += f": {p.get('description', '')} ({p['price']} ₽)"
+                price_str = p.get("price") or "цена по запросу"
+                line += f": {p.get('description', '')} ({price_str})"
                 catalog_lines.append(line)
 
             catalog = "\n".join(catalog_lines)
             system_prompt = (
-                "Ты — вежливый консультант интернет-магазина. "
-                "Отвечай кратко, дружелюбно и по делу. "
-                "Вот релевантные товары из каталога:\n" + catalog + "\n\n"
-                "ВАЖНО: указывай только те цены, что даны в каталоге выше. "
-                "Не придумывай товары и цены, которых нет. "
-                "Если подходящих товаров нет — скажи об этом честно."
+                    "Ты — вежливый консультант интернет-магазина. "
+                    "Отвечай кратко, дружелюбно и по делу. "
+                    "Вот релевантные товары из каталога:\n" + catalog + "\n\n"
+                                                                        "ВАЖНО: указывай только те цены, что даны в каталоге выше. "
+                                                                        "Не придумывай товары и цены, которых нет. "
+                                                                        "Если подходящих товаров нет — скажи об этом честно."
             )
         else:
             system_prompt = (
@@ -150,7 +151,7 @@ async def chat(request: ChatRequest):
                 name=p["name"],
                 category=p.get("category", ""),
                 description=p.get("description", ""),
-                price=p["price"],
+                price=p.get("price", ""),
                 image_url=p.get("image_url", ""),
             )
             for p in relevant

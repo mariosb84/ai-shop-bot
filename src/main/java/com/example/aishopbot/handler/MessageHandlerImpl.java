@@ -107,6 +107,7 @@ public class MessageHandlerImpl implements MessageHandler {
         /* Обработка команд*/
         switch (text) {
             case "/start" -> {
+                stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
                 /* Если магазин уже выбран — не сбрасываем */
                 if (!stateManager.hasSelectedShop(chatId)) {
                     showShopSelection(chatId);
@@ -128,7 +129,10 @@ public class MessageHandlerImpl implements MessageHandler {
                     bot.sendMessage(chatId, "*ℹ️ Выбор магазина отключён*");
                 }
             }
-            case "/catalog" -> showCatalog(chatId);
+            case "/catalog" -> {
+                stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
+                showCatalog(chatId);
+            }
             case "/ai" -> startAiDialog(chatId);
             case "/help" -> bot.sendMessage(chatId, "*📞 Если нужна помощь — позвоните по номеру : *" + getOperatorPhone(chatId));
 
@@ -214,6 +218,13 @@ public class MessageHandlerImpl implements MessageHandler {
 
         if (data.startsWith("admin_") || data.startsWith("order_status_")) {
             handleAdminCallback(chatId, data);
+            return;
+        }
+
+        if ("order_cancel".equals(data)) {
+            stateManager.clearPendingOrderData(chatId);
+            stateManager.setState(chatId, UserStateManager.STATE_MAIN_MENU);
+            bot.sendMessage(chatId, "❌ Оформление отменено. Выберите команду из меню 👇");
             return;
         }
 
@@ -387,7 +398,8 @@ public class MessageHandlerImpl implements MessageHandler {
         if (p.getDescription() != null) {
             caption.append(p.getDescription()).append("\n\n");
         }
-        caption.append("💰 *").append(p.getPrice()).append(" ₽*");
+        String priceStr = (p.getPrice() != null && !p.getPrice().isEmpty()) ? p.getPrice() : "цена по запросу";
+        caption.append("💰 *").append(priceStr).append("*");
 
         InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -605,7 +617,7 @@ public class MessageHandlerImpl implements MessageHandler {
                 prod.setName(p.get("name").asText());
                 prod.setCategory(p.has("category") ? p.get("category").asText() : "");
                 prod.setDescription(p.has("description") ? p.get("description").asText() : "");
-                prod.setPrice(java.math.BigDecimal.valueOf(p.get("price").asDouble()));
+                prod.setPrice(p.get("price").asText());
                 prod.setImageUrl(p.has("image_url") ? p.get("image_url").asText() : "");
                 prod.setShopId(shopId);
                 prod.setActive(true);
@@ -642,7 +654,8 @@ public class MessageHandlerImpl implements MessageHandler {
         }
         stateManager.setPendingProductId(chatId, productId);
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_NAME);
-        bot.sendMessage(chatId, "*📝 Оформление заказа\n\nКак вас зовут?*");
+        bot.sendMessageWithKeyboard(chatId, "📝 Оформление заказа\n\nКак вас зовут?",
+                keyboardWith(List.of(createButton("❌ Отмена", "order_cancel"))));
     }
 
     private void handleOrderName(Long chatId, String name) {
@@ -651,14 +664,16 @@ public class MessageHandlerImpl implements MessageHandler {
             return;
         }
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_PHONE);
-        bot.sendMessage(chatId, "*📞 Ваш номер телефона?*");
+        bot.sendMessageWithKeyboard(chatId, "📞 Ваш номер телефона?",
+                keyboardWith(List.of(createButton("❌ Отмена", "order_cancel"))));
         /* имя сохраним во временное поле */
         stateManager.setPendingName(chatId, name.trim());
     }
 
     private void handleOrderPhone(Long chatId, String phone) {
         stateManager.setState(chatId, UserStateManager.STATE_ORDER_COMMENT);
-        bot.sendMessage(chatId, "*💬 Комментарий к заказу (или напишите «-», чтобы пропустить)*");
+        bot.sendMessageWithKeyboard(chatId, "💬 Комментарий к заказу (или напишите «-», чтобы пропустить)",
+                keyboardWith(List.of(createButton("❌ Отмена", "order_cancel"))));
         stateManager.setPendingPhone(chatId, phone.trim());
     }
 
